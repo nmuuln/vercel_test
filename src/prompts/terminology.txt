@@ -1,0 +1,188 @@
+# Financial and Academic Terminology - Mongolian/English
+
+## IMPORTANT: Use these exact translations. Do NOT create alternative translations.
+
+## Financial Terms
+- Credit risk = зээлийн эрсдэл
+- Default = төлбөрийн чадваргүйдэл
+- Default rate = төлбөрийн чадваргүйдлийн түвшин
+- Monetary policy = мөнгөний бодлого
+- Monetary tightening = мөнгөний бодлогын чангатгал
+- Interest rate = хүү, хүүгийн түвшин
+- SME (Small and Medium Enterprises) = ЖДҮ (жижиг дунд үйлдвэр)
+- Emerging markets = хөгжиж буй зах зээл
+- Transmission = дамжуулалт, нөлөөлөл
+- Sovereign spread = улсын үнэт цаасны зөрүү
+- Bond = бонд, үнэт цаас
+- Securities = үнэт цаас
+- Banking sector = банкны салбар
+- Financial institution = санхүүгийн байгууллага
+- Central bank = төв банк
+- Inflation = инфляци
+- GDP (Gross Domestic Product) = ДНБ (дотоодын нийт бүтээгдэхүүн)
+- Fiscal policy = төсвийн бодлого
+- Market liquidity = зах зээлийн хөрвөх чадвар
+- Credit rating = зээлийн үнэлгээ
+- Risk premium = эрсдэлийн урамшуулал
+- Capital flow = хөрөнгийн урсгал
+- Exchange rate = ханш
+- Foreign exchange = гадаад валют
+- Asset = хөрөнгө
+- Liability = өр төлбөр
+- Equity = өөрийн хөрөнгө
+- Portfolio = багц хөрөнгө оруулалт
+- Derivative = дериватив
+- Hedge = эрсдлээс хамгаалах
+- Leverage = өөрийн болон зээлсэн хөрөнгийн харьцаа
+- Collateral = барьцаа
+- Mortgage = ипотек
+- Yield = өгөөж
+- Maturity = хугацаа
+- Coupon = купон
+- Premium = урамшуулал
+- Discount = хөнгөлөлт
+- Volatility = хэлбэлзэл
+- Correlation = хамаарал
+- Diversification = төрөлжүүлэлт
+- Arbitrage = арбитраж
+- Speculation = таамаглал
+- Hedge fund = хамгаалалтын сан
+- Mutual fund = хөрөнгө оруулалтын сан
+- Investment bank = хөрөнгө оруулалтын банк
+- Commercial bank = арилжааны банк
+- Non-performing loan = чанаргүй зээл
+- Loan-to-value ratio = зээлийн өртгийн харьцаа
+- Debt-to-equity ratio = өрийн өөрийн хөрөнгийн харьцаа
+- Return on equity (ROE) = өөрийн хөрөнгийн өгөөж
+- Return on assets (ROA) = хөрөнгийн өгөөж
+
+## Academic/Research Terms
+- Literature review = уран зохиолын тойм, судалгааны нягтлан тойм
+- Research methodology = судалгааны арга зүй
+- Hypothesis = таамаглал
+- Variable = хувьсагч
+- Dependent variable = хамааралтай хувьсагч
+- Independent variable = бие даасан хувьсагч
+- Correlation analysis = хамаарлын шинжилгээ
+- Regression analysis = регрессийн шинжилгээ
+- Statistical significance = статистикийн ач холбогдол
+- Sample size = түүврийн хэмжээ
+- Data collection = өгөгдөл цуглуулалт
+- Qualitative research = чанарын судалгаа
+- Quantitative research = тоон судалгаа
+- Primary data = анхдагч өгөгдөл
+- Secondary data = хоёрдогч өгөгдөл
+- Case study = тохиолдлын судалгаа
+- Survey = судалгаа, санал асуулга
+- Questionnaire = асуулга
+- Interview = ярилцлага
+- Focus group = фокус бүлэг
+- Observation = ажиглалт
+- Experiment = туршилт
+- Control group = хяналтын бүлэг
+- Treatment group = туршилтын бүлэг
+- Randomization = санамсаргүйгээр сонгох
+- Bias = хазайлт
+- Validity = үнэн зөв байдал
+- Reliability = найдвартай байдал
+- Generalizability = ерөнхийлөх чадвар
+- Limitation = хязгаарлалт
+- Implication = үр дагавар
+- Recommendation = зөвлөмж
+- Conclusion = дүгнэлт
+- Abstract = хураангуй
+- Introduction = оршил, нээлт
+- Background = суурь мэдээлэл
+- Objective = зорилго
+- Scope = хамрах хүрээ
+- Framework = тогтолцоо, загвар
+- Model = загвар
+- Theory = онол
+- Concept = ойлголт
+- Definition = тодорхойлолт
+- Classification = ангилал
+- Taxonomy = ангилал зүй
+- Typology = төрөл зүй
+- Paradigm = парадигм
+- Approach = хандлага
+- Method = арга
+- Technique = арга барил
+- Tool = хэрэгсэл
+- Instrument = багаж хэрэгсэл
+- Measure = хэмжүүр
+- Indicator = үзүүлэлт
+- Metric = хэмжигдэхүүн
+- Benchmark = жишиг үзүүлэлт
+- Standard = стандарт
+- Criteria = шалгуур
+- Threshold = босго
+- Cutoff = хязгаар
+- Range = мужлал
+- Interval = завсар
+- Distribution = тархалт
+- Frequency = давтамж
+- Percentage = хувь
+- Ratio = харьцаа
+- Proportion = эзлэх хувь
+- Average = дундаж
+- Mean = дундаж
+- Median = медиан
+- Mode = мод
+- Standard deviation = стандарт хазайлт
+- Variance = вариац
+- Confidence interval = итгэлцлийн интервал
+- P-value = p-утга
+- Significance level = ач холбогдлын түвшин
+- Null hypothesis = тэг таамаглал
+- Alternative hypothesis = өөр таамаглал
+- Type I error = I төрлийн алдаа
+- Type II error = II төрлийн алдаа
+- Power = хүч чадал
+
+## Mongolian Language Specific Rules
+- When using abbreviations (ЖДҮ, ДНБ), always provide full form in parentheses on first use
+- Maintain Cyrillic script throughout - do not mix with Latin letters except for established abbreviations (GDP, ROE, etc.)
+- Use formal/academic register (харин биш, бус биш гэх мэт)
+- Proper noun transliterations: Keep original (Smith, Jones) with Mongolian pronunciation guidance if needed
+
+## Statistical Methods & Analysis
+- DEA (Data Envelopment Analysis) = DEA өгөгдлийн хүрээллийн шинжилгээ
+- SFA (Stochastic Frontier Analysis) = SFA стохастик хязгаарын шинжилгээ
+- CBA (Cost-Benefit Analysis) = CBA өртөг ашгийн шинжилгээ
+- Regression analysis = регрессийн шинжилгээ
+- Linear regression = шугаман регресс
+- Multiple regression = олон хувьсагчийн регресс
+- Logistic regression = логистик регресс
+- Panel regression = панел регресс
+- Time series analysis = цаг хугацааны цуваа шинжилгээ
+- ANOVA (Analysis of Variance) = ANOVA дисперсийн шинжилгээ
+- Correlation analysis = корреляцийн шинжилгээ
+- Factor analysis = факторын шинжилгээ
+- PCA (Principal Component Analysis) = PCA үндсэн бүрэлдэхүүний шинжилгээ
+- Cluster analysis = кластерын шинжилгээ
+- Survival analysis = амьд үлдэх шинжилгээ
+- Propensity score matching = магадлалын оноогоор таарах
+- Difference-in-Differences = DiD ялгавруудын ялгавар
+- Event study = үйл явдлын судалгаа
+- VAR (Vector Autoregression) = VAR вектор авторегресс
+- VECM (Vector Error Correction Model) = VECM вектор алдааны засварын загвар
+- GARCH = GARCH хэлбэлзэл загварчлах
+- Granger causality = Грангерын шалтгаан
+- OLS (Ordinary Least Squares) = OLS энгийн хамгийн бага квадрат
+- Maximum likelihood = максимум магадлал
+- Instrumental variables = багажийн хувьсагч
+- Fixed effects = тогтмол нөлөө
+- Random effects = санамсаргүй нөлөө
+- Heteroscedasticity = гетероскедастичност
+- Autocorrelation = авто корреляци
+- Multicollinearity = олон шугаман хамаарал
+- Endogeneity = эндоген байдал
+- Robustness check = бат бөх байдлын шалгалт
+- Sensitivity analysis = мэдрэмжийн шинжилгээ
+
+## Common Mistakes to AVOID
+- ❌ "зээлийн эрсдэлийн дамжуулалт" → ✅ "зээлийн эрсдэлийн нөлөөлөл" or "зээлийн эрсдэл дамжих"
+- ❌ "жижиг ба дунд үйлдвэр" → ✅ "ЖДҮ (жижиг дунд үйлдвэр)"
+- ❌ "хүүгийн өсөлт" (when meaning tightening) → ✅ "мөнгөний бодлогын чангатгал"
+- ❌ "өрийн чадваргүй" → ✅ "төлбөрийн чадваргүйдэл"
+- ❌ Using Russian loanwords when Mongolian equivalents exist

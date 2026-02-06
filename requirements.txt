@@ -1,0 +1,36 @@
+google-auth
+google-auth-httplib2
+google-auth-oauthlib
+requests
+boto3
+python-dotenv
+python-docx
+
+# new (search + cleaner)
+tavily-python
+beautifulsoup4
+readability-lxml
+lxml_html_clean
+
+# Web API
+fastapi
+uvicorn
+pypdf
+
+# Cloud Storage
+google-cloud-storage
+
+# File Processing
+pandas
+openpyxl
+python-multipart
+
+# Formatting (ChatGPT)
+openai>=1.52.0
+
+# Exports
+reportlab
+
+# Data cleaning & viz
+matplotlib
+seaborn
