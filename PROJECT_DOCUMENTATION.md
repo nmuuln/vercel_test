@@ -2,7 +2,7 @@
 
 ## Overview
 
-UFE Research Writer is a sophisticated AI-powered finance research agent designed to automate finance-focused research and report generation. It orchestrates multiple AI services (Gemini Deep Research, Tavily web search) and a structured Gemini writer to produce thesis-style finance reports, primarily in Mongolian with optional English support.
+UFE Research Writer is an OpenAI-powered finance research agent that automates end-to-end research and report generation. It blends academic literature review, targeted web research (Tavily), structured OpenAI reasoning, and a thesis-style writer. Primary output language is Mongolian with optional English.
 
 ---
 
@@ -13,22 +13,22 @@ UFE Research Writer is a sophisticated AI-powered finance research agent designe
 ```
 User Input (Topic)
     ↓
+Academic Literature Review (Semantic Scholar, OpenAlex, UFE repository) — default first step in ADK agent
+    ↓
 Research Orchestrator (src/research/orchestrator.py)
-    ├─→ Query Planning (Gemini 2.0 Flash)
+    ├─→ Query Planning (OpenAI chat, OPENAI_MODEL)
     ├─→ Web Search (Tavily API)
     ├─→ Article Fetching & Cleaning (BeautifulSoup + readability)
-    └─→ Note Extraction (Gemini Flash)
+    └─→ Note Extraction & Brief Synthesis (OpenAI)
     ↓
-Research Brief Synthesis (Gemini)
+Writer Agent (src/llm/writer_agent.py, OPENAI_PRO_MODEL)
+    ├─→ Tone & structure enforcement
+    ├─→ Terminology guardrails
+    └─→ Numbered citations from references
     ↓
-Writer Agent (src/llm/writer_agent.py)
-    ├─→ Tone Application
-    ├─→ Structure Enforcement
-    └─→ Domain Guardrails
-    ↓
-Output Formatter (python-docx)
-    ↓
-.docx Report + Cloud Storage (Optional)
+Output Formatter (python-docx) → .docx in `outputs/` or uploaded to Spaces
+
+Optional side tools (ADK): Statistical Methodology Advisor, Dataset Cleaning & Visualization
 ```
 
 ---
@@ -66,81 +66,65 @@ finance-research-agent/
 
 ## Core Modules Explained
 
-### 1. Research Pipeline (`src/research/`)
+### 1) Research Pipeline (`src/research/`)
 
-#### `orchestrator.py` - Main Research Coordinator
-**Location:** src/research/orchestrator.py:1
+**orchestrator.py** – end-to-end web research
+- Plans queries with OpenAI (model: `OPENAI_MODEL`)
+- Tavily search → fetch & clean HTML → extract structured notes
+- Token budgeting: soft cap 11k, hard cap 12k tokens; long notes trimmed
+- Builds research brief markdown and reference list
 
-**Purpose:** Orchestrates the entire research process from query planning to brief synthesis.
+**tavily_search.py** – Tavily client wrapper
 
-**Key Functions:**
+**fetch.py** – fetch & readability cleanup for webpages
 
-- `plan_queries()` (line 53): Uses Gemini to decompose research topic into sub-questions and search queries
-- `build_brief_from_notes()` (line 67): Synthesizes structured notes into a research brief
-- `run_research()` (line 93): Main orchestrator that:
-  1. Plans search queries
-  2. Searches Tavily for results
-  3. Fetches and cleans articles
-  4. Extracts structured notes
-  5. Synthesizes final brief
+**notes.py** – note extraction with OpenAI; preserves claims/data/quotes with provenance
 
-**Token Management:**
-- Implements soft cap (11,000 tokens) and hard cap (12,000 tokens)
-- Truncates notes to stay within limits
-- Estimates tokens using 4 chars per token approximation
+**literature_review.py** – academic search + synthesis
+- Semantic Scholar, OpenAlex, and UFE repository
+- Translates topic for search; returns JSON (papers, themes, gaps, summary) plus display markdown
 
-#### `tavily_search.py` - Web Search Integration
-**Purpose:** Interfaces with Tavily API for web search results
+### 2) LLM Integration (`src/llm/`)
 
-#### `fetch.py` - Article Extraction
-**Purpose:** Fetches URLs and cleans HTML using `readability-lxml` and BeautifulSoup
+**writer_agent.py** – final report generation
+- Uses `OPENAI_PRO_MODEL`
+- Enforces tone, structure, terminology; numbered inline citations map to provided references
+- Language directive helper selects Mongolian (default) or English
 
-#### `notes.py` - Structured Note Extraction
-**Purpose:** Uses Gemini Flash to extract structured claims, data points, and quotes from articles with provenance tracking
+### 3) Pipeline Entrypoints (`src/pipeline.py`)
 
----
+- `run_pipeline(topic, include_web=True, language="mn", additional_context="")`
+  - Loads prompts, inits OpenAI client, runs research, drafts report, exports .docx via `OutputFormatterTool`
+- `run_literature_review_phase` / `run_pipeline_with_literature` support two-phase flow with approved literature review
 
-### 2. LLM Integration (`src/llm/`)
+### 4) ADK Agent (`src/adk_app/`)
 
-#### `writer_agent.py` - Report Generation
-**Location:** src/llm/writer_agent.py:1
+**agent.py** – constructs OpenAI-based ADK agent; forces session language; mandates literature review first.
 
-**Key Function:** `draft_finance_report()` (line 35)
+**tools.py** – tool functions exposed to ADK
+- `run_academic_review` (literature), `run_research`, `draft_report`, `export_report`
+- `clean_dataset` (CSV/Excel cleaning + viz), `recommend_statistical_method` (methodology advisor)
+- Integrates database, Spaces storage, and data cleaner
 
-**Features:**
-- Multilingual support (Mongolian/English)
-- Applies domain guardrails, tone, and structure
-- Enforces numbered citations mapped to reference list
-- Uses Gemini 2.0 Flash model
-- Retry logic via `@retry_gemini_call` decorator
+### 5) API Backend (`src/api/app.py`)
+- FastAPI app: sessions, uploads, research, report generation, chat messages, artifacts
+- CORS enabled; uses SQLite via `src/database`
 
-**Language Directives:**
-- Mongolian (default): Formal academic tone, transliteration of technical terms
-- English: Formal academic tone, preserves Mongolian names
-- Automatic fallback to Mongolian
+### 6) Database (`src/database/`)
+- SQLite tables: sessions, artifacts, uploaded_files, messages; cascade deletes and indexes
 
----
+### 7) Frontend (`frontend/`)
+- SvelteKit + TypeScript; routes for session list, new session, session detail; Markdown render (marked + DOMPurify)
 
-### 3. Pipeline Module (`src/pipeline.py`)
-
-**Location:** src/pipeline.py:1
-
-**Purpose:** Batch processing pipeline that chains all components.
-
-**Workflow:**
-1. Load prompts (domain guard, tone, structure)
-2. Initialize Gemini client
-3. Run research orchestration
-4. Execute writer pass
-5. Export to .docx
-
-**Function:** `run_pipeline()` (line 14)
-- Parameters: topic, language, additional_context (for uploaded files)
-- Returns: Dictionary with brief, references, preview, and docx path
+### 8) Utilities
+- `src/tools/output_formatter.py` → .docx export
+- `src/tools/data_cleaner.py` → OpenAI-assisted cleaning + seaborn/matplotlib visuals
+- `src/utils/spaces.py` → DigitalOcean Spaces helper
 
 ---
 
-### 4. ADK Integration (`src/adk_app/`)
+
+## ADK Integration (`src/adk_app/`)
 
 Google's Agent Development Kit (ADK) integration for conversational agents.
 
@@ -189,7 +173,7 @@ Defines type-safe data models for tool inputs/outputs.
 
 ---
 
-### 5. API Backend (`src/api/`)
+## API Endpoints (FastAPI)
 
 #### `app.py` - FastAPI Application
 **Location:** src/api/app.py:1
@@ -227,7 +211,7 @@ Defines type-safe data models for tool inputs/outputs.
 
 ---
 
-### 6. Database Layer (`src/database/`)
+## Database Schema (`src/database/`)
 
 #### `models.py` - Database Manager
 **Location:** src/database/models.py:1
@@ -254,7 +238,7 @@ Defines type-safe data models for tool inputs/outputs.
 
 ---
 
-### 7. Frontend (`frontend/`)
+## Frontend Details (`frontend/`)
 
 #### Technology Stack
 - **Framework:** SvelteKit
@@ -313,7 +297,7 @@ Defines type-safe data models for tool inputs/outputs.
 
 ---
 
-### 2. DigitalOcean (`DEPLOYMENT_DIGITALOCEAN.md`)
+### 2. DigitalOcean (`DEPLOYMENT_DIGITALOCEAN.md` + `.do/app.yaml`)
 
 **Two Options:**
 
@@ -345,23 +329,9 @@ doctl apps create --spec .do/app.yaml
 
 ### 3. Docker Configurations
 
-#### `Dockerfile` - Base Image
-**Location:** Dockerfile:1
-
-**Features:**
-- Python 3.13-slim base
-- System dependencies: gcc, libxml2, libxslt (for lxml)
-- Installs requirements.txt
-- Runs FastAPI with uvicorn on port 8080
-
-#### `Dockerfile.adk-web` - ADK Web Interface
-- Similar to base but optimized for ADK web runner
-
-#### `Dockerfile.fullstack` - Combined Frontend + Backend
-- Multi-stage build
-- Stage 1: Build SvelteKit frontend
-- Stage 2: Copy frontend build + Python backend
-- Serves both from single container
+#### `Dockerfile` - Base API image (uvicorn on 8080)
+#### `Dockerfile.adk-web` - ADK web runner
+#### `Dockerfile.fullstack` - Multi-stage: build SvelteKit then bundle with API
 
 #### `docker-compose.yml` - Local Development
 **Location:** docker-compose.yml:1
@@ -422,7 +392,7 @@ python run_adk.py
 ---
 
 ### 3. ADK Web Interface
-**Entry:** `adk web adk_agents --port 8000`
+**Entry:** `adk web adk_agents --port 8000`  
 
 **Features:**
 - Google's built-in web UI
@@ -466,34 +436,23 @@ python run_api.py
 
 ### Python Dependencies (requirements.txt)
 
-**Google Services:**
-- `google-genai` - Gemini API
-- `google-adk` - Agent Development Kit
-- `google-auth`, `google-auth-httplib2`, `google-auth-oauthlib` - Authentication
-- `google-cloud-storage` - GCS integration
+**LLM / APIs**
+- `openai>=1.52.0` (Chat Completions); models configured via `OPENAI_MODEL`, `OPENAI_PRO_MODEL`
 
-**Research & Search:**
-- `tavily-python` - Web search API
-- `beautifulsoup4` - HTML parsing
-- `readability-lxml` - Article extraction
-- `lxml_html_clean` - HTML sanitization
+**Search & Extraction**
+- `tavily-python`, `beautifulsoup4`, `readability-lxml`, `lxml_html_clean`
 
-**Document Processing:**
-- `python-docx` - Word document generation
-- `pypdf` - PDF text extraction
-- `pandas`, `openpyxl` - Excel/CSV processing
+**Data & Documents**
+- `python-docx`, `pypdf`, `pandas`, `openpyxl`
 
-**Web Framework:**
-- `fastapi` - REST API
-- `uvicorn` - ASGI server
-- `python-multipart` - File upload support
+**Web Backend**
+- `fastapi`, `uvicorn`, `python-multipart`
 
-**Cloud Storage:**
-- `boto3` - S3-compatible storage (DigitalOcean Spaces)
+**Storage / Infra**
+- `boto3` (DigitalOcean Spaces), `google-cloud-storage` (optional)
 
-**Utilities:**
-- `python-dotenv` - Environment variable management
-- `requests` - HTTP client
+**Utilities**
+- `python-dotenv`, `requests`
 
 ---
 
@@ -517,11 +476,12 @@ python run_api.py
 **Location:** .env.example:1
 
 **Required Variables:**
-- GOOGLE_API_KEY - Gemini API key
-- TAVILY_API_KEY - Tavily search key
+- OPENAI_API_KEY - OpenAI Chat Completions
+- TAVILY_API_KEY - Tavily web search
 
 **Optional:**
-- PROJECT_ID, GDR_* - Legacy Deep Research settings
+- OPENAI_MODEL, OPENAI_PRO_MODEL - override default model names
+- PROJECT_ID, GDR_*, GOOGLE_API_KEY, GEMINI_* - legacy Deep Research / Gemini settings
 - TOPIC - Default research topic
 - LANGUAGE - Output language (mn/en)
 - SPACES_* - DigitalOcean Spaces configuration
@@ -658,9 +618,9 @@ docker-compose up
 ## Cost Considerations
 
 ### API Costs
-- **Gemini API:** Pay per token (input + output)
+- **OpenAI Chat Completions:** Pay per input/output token (varies by model)
 - **Tavily API:** Pay per search query
-- Optimize by caching results and limiting queries
+- Optimize by caching results and limiting queries; prefer lighter `OPENAI_MODEL` for planning/extraction
 
 ### Infrastructure Costs
 - **Google Cloud Run:** ~$5-50/month (depends on usage)
@@ -711,7 +671,7 @@ adk web adk_agents --port 8000
 
 **4. Out of memory**
 - Increase Docker memory limits
-- Use Gemini Flash instead of Pro for initial steps
+- Use lighter `OPENAI_MODEL` (e.g., gpt-4o-mini) instead of `OPENAI_PRO_MODEL`
 - Reduce max_results in Tavily searches
 
 **5. API rate limits**

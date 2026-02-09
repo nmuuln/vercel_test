@@ -57,7 +57,7 @@
 - Return on assets (ROA) = хөрөнгийн өгөөж
 
 ## Academic/Research Terms
-- Literature review = уран зохиолын тойм, судалгааны нягтлан тойм
+- Literature review = судалгааны тойм   
 - Research methodology = судалгааны арга зүй
 - Hypothesis = таамаглал
 - Variable = хувьсагч
