@@ -1,135 +1,379 @@
 # UFE Research Writer
 
-Automates finance-focused research and report generation by orchestrating Gemini Deep Research, Tavily web search, and a structured Gemini writer pass. The system can run end-to-end as a simple CLI pipeline or as a conversational agent deployed through Google’s Agent Development Kit (ADK) with both terminal and web interfaces.
+A research assistant for finance topics that can:
+- run academic literature review (UFE Repository + OpenAlex + Semantic Scholar)
+- run web research (Tavily + page extraction)
+- draft a structured report with citations
+- export `.docx`/`.pdf`
+- clean uploaded CSV/Excel files and generate visualizations
+- chat through an agent-style workflow (Mongolian or English)
+
+This README is written as a **from-scratch catch-up guide** for this codebase.
 
 ---
 
-## High-Level Architecture
+## 1) What This Project Is (Current Reality)
 
+Current implementation is centered on:
+- **OpenAI Chat Completions API** (not Gemini at runtime)
+- **FastAPI backend** in `src/api/app.py`
+- **Custom function-calling agent** in `src/adk_app/openai_agent.py`
+- **SQLite persistence** for sessions/artifacts/files/messages
+- **Svelte frontend** under `frontend/`
+
+Important:
+- Some older docs/comments still mention Gemini/ADK migration history.
+- Actual live code paths in `src/` are OpenAI-based.
+
+---
+
+## 2) High-Level Architecture
+
+### Main flows
+
+1. **Literature review flow (academic-first)**
+- Topic -> translate for search (English + Mongolian for UFE)
+- Query sources:
+  - UFE repository (if credentials present)
+  - OpenAlex
+  - Semantic Scholar
+- Deduplicate by DOI/URL
+- Synthesize themes/gaps using OpenAI
+
+2. **Web research flow**
+- Plan search queries (OpenAI)
+- Tavily search -> URL list
+- Fetch/clean article text (HTML/PDF)
+- Extract structured notes (claims/data/quotes)
+- Build research brief from notes
+
+3. **Report writing flow**
+- Combine domain guard + tone + structure prompts
+- Draft full report in requested language
+- Keep numbered citations tied to references list
+
+4. **Export flow**
+- Convert markdown/text to `.docx` (and optional `.pdf` for artifact export endpoint)
+- Optionally upload file to GCS / DigitalOcean Spaces
+
+5. **Agent chat flow**
+- Session-scoped conversation
+- Tool calls for literature/research/draft/export/data-cleaning/methodology advice
+- Session language enforcement (`mn` or `en`)
+
+---
+
+## 3) Repository Map (What Lives Where)
+
+### Runtime entrypoints
+- `run_api.py`: run FastAPI API server (`src.api.app`)
+- `run_adk.py`: local terminal chat loop with custom agent + sqlite session store
+- `run_adk_web.py`: lightweight chat API (`/chat`, `/sessions`) for the custom agent
+- `run_fullstack.py`: serve FastAPI + built Svelte frontend assets
+- `run.py`: one-shot pipeline run (topic from `.env`)
+
+### Core backend
+- `src/api/app.py`: primary backend API used by frontend
+- `src/database/models.py`: SQLite schema + CRUD
+- `src/adk_app/agent.py`: builds agent instruction + tool registry
+- `src/adk_app/openai_agent.py`: custom function-calling loop
+- `src/adk_app/tools.py`: tool implementations callable by the agent
+- `src/adk_app/session_service.py`: sqlite session/message store for agent loop
+
+### Research stack
+- `src/research/literature_review.py`: academic review orchestration
+- `src/research/scholar_search.py`: OpenAlex + Semantic Scholar + optional UFE integration
+- `src/research/ufe_repository.py`: UFE DSpace client
+- `src/research/orchestrator.py`: web research orchestration
+- `src/research/tavily_search.py`: Tavily wrapper
+- `src/research/fetch.py`: URL fetch + text extraction (HTML/PDF)
+- `src/research/notes.py`: structured note extraction
+- `src/research/methodology_advisor.py`: statistical method recommendation tool
+
+### LLM and formatting
+- `src/llm/writer_agent.py`: report drafting
+- `src/tools/output_formatter.py`: `.docx` export + upload helpers
+- `src/tools/data_cleaner.py`: LLM-driven dataframe cleaning + charts
+- `src/tools/file_processor.py`: PDF/CSV/Excel text extraction
+
+### Prompts
+- `src/prompts/domain_guard.txt`
+- `src/prompts/writer_tone.txt`
+- `src/prompts/writer_structure.txt`
+- `src/prompts/terminology.txt`
+
+### Frontend
+- `frontend/src/routes/+page.svelte`: session list
+- `frontend/src/routes/new/+page.svelte`: create session
+- `frontend/src/routes/sessions/[id]/+page.svelte`: chat/workspace UI
+
+---
+
+## 4) Setup From Scratch
+
+## Requirements
+- Python `3.10+`
+- Node.js `18+` (for frontend)
+- Optional: Docker
+
+## Install
+
+```bash
+python3 -m venv .venv
+source .venv/bin/activate
+pip install --upgrade pip
+pip install -r requirements.txt
 ```
-┌─────────────┐    plan/queries    ┌────────────────┐    GEMINI (flash/pro)
-│  User Input │ ───────────────▶  │ Research Agent │ ──────────────────────┐
-└─────────────┘                    │ (planner+tools)│                      │
-                                   └───────┬────────┘                      │
-                                           │ Tavily search + HTTP fetch    │
-                                           ▼                               │
-                                  ┌────────────────┐                       │
-                                  │ Notes Extract  │ ◀── cleaned articles ◀┘
-                                  └───────┬────────┘
-                                          │ structured notes
-                                          ▼
-                                ┌────────────────────┐
-                                │ Research Brief     │  (Gemini synthesises notes
-                                └───────┬────────────┘   + citations in markdown)
-                                        │
-                                        ▼
-                             ┌────────────────────┐
-                             │ Writer Agent       │  (Gemini 2.5 Pro applies
-                             └───────┬────────────┘   tone, structure, guardrails)
-                                     │
-                                     ▼
-                          ┌───────────────────────┐
-                          │ Docx Exporter         │  (python-docx)
-                          └───────────────────────┘
+
+```bash
+cp .env.example .env
 ```
 
-*Prompts for domain guardrails, tone, and structure live in `src/prompts/` and are reused throughout the flow.*
+Then set at minimum:
+- `OPENAI_API_KEY`
+- `OPENAI_MODEL` (default `gpt-4o-mini`)
+- `OPENAI_PRO_MODEL` (optional override, default `gpt-4o`)
+- `TAVILY_API_KEY` (recommended for web research)
+
+For academic review quality:
+- `OPENALEX_EMAIL` (recommended)
+- `SEMANTIC_SCHOLAR_API_KEY` (optional but useful)
+- `UFE_REPOSITORY_EMAIL`, `UFE_REPOSITORY_PASSWORD` (for UFE source)
+
+Optional storage:
+- `SPACES_ACCESS_KEY`, `SPACES_SECRET_KEY`, `SPACES_REGION`, `SPACES_BUCKET`
+- or GCS env vars used by `OutputFormatterTool`
+
+Security note:
+- Never commit real credentials in `.env` / `.env.example`.
+- If credentials were ever committed, rotate them.
 
 ---
 
-## Repository Layout
+## 5) How To Run
 
-- `src/pipeline.py` – classic “batch” pipeline that loads prompts, runs research, drafts the report, and writes `.docx`.
-- `src/research/` – research stack:
-  - `orchestrator.py` plans search queries with Gemini, calls Tavily, fetches articles, extracts structured notes, and synthesises a brief.
-  - `fetch.py` uses `requests + readability-lxml + BeautifulSoup` to clean article HTML.
-  - `notes.py` prompts Gemini Flash to produce structured claims/data points with provenance.
-- `src/llm/writer_agent.py` – wraps Gemini 2.5 Pro to apply tone/structure guardrails and produce the final markdown report.
-- `src/tools/output_formatter.py` – converts markdown to `.docx` using python-docx.
-- `src/adk_app/` – ADK-specific wiring:
-  - `prompts.py` cached prompt readers.
-  - `models.py` Pydantic schemas for tool payloads.
-  - `tools.py` exposes research/drafting/export functions as ADK function tools with success/error envelopes.
-  - `agent.py` builds the conversational `LlmAgent` with instructions for multi-turn use (clarify topic → research → draft → export).
-- `run.py` – minimal CLI entrypoint for the batch pipeline.
-- `run_adk.py` – interactive console chat that uses ADK Runner locally (single-session loop).
-- `run_adk_web.py` – FastAPI wrapper exposing `/chat` + `/sessions`, useful for custom UIs.
-- `adk_agents/` – package ADK’s CLI/Web runner consumes (`root_agent` exported in `agent.py`, plus `research_writer` subpackage for named app).
+## A) Main backend API (recommended)
 
----
-
-## Workflows
-
-### 1. Batch Pipeline (non-conversational)
 ```bash
 source .venv/bin/activate
-cp .env.example .env   # populate GOOGLE_API_KEY, TAVILY_API_KEY, etc.
-python run.py          # prints previews and docx path (defaults to Mongolian output)
+python run_api.py
 ```
 
-### 2. Conversational CLI (ADK Runner)
+- Base URL: `http://localhost:8000`
+- Swagger docs: `http://localhost:8000/docs`
+- Health: `GET /health`
+
+## B) Agent CLI chat
+
 ```bash
+source .venv/bin/activate
 python run_adk.py
 ```
-Chat with the agent; ask for research, refinements, and say “export report” to trigger `.docx` creation. State updates (e.g., saved report path) are printed inline.
 
-### 3. ADK Web UI
+## C) Lightweight agent web API
+
 ```bash
-adk web adk_agents --port 8000
+source .venv/bin/activate
+python run_adk_web.py
 ```
-Open `http://127.0.0.1:8000`, pick `research_writer`, and converse through Google’s built-in web interface. Sessions, artifacts, and state tabs show the same information captured in the CLI.
 
-### 4. REST/Programmatic Access
+Endpoints:
+- `POST /sessions`
+- `POST /chat`
+- `GET /sessions/{session_id}`
+- `GET /healthz`
+
+## D) Fullstack (FastAPI + built frontend)
+
+Frontend build first:
+
 ```bash
-python run_adk_web.py   # runs FastAPI app on port 8000 by default
+cd frontend
+npm install
+npm run build
+cd ..
+python run_fullstack.py
 ```
-Use `/sessions` to create sessions and POST `/chat` with user messages. Responses include full event parts (text, tool calls, thought signatures) plus `state_delta` entries such as `report_path`.
+
+If frontend is not built, root route returns API info only.
+
+## E) Frontend dev mode (separate backend)
+
+Terminal 1:
+```bash
+source .venv/bin/activate
+python run_api.py
+```
+
+Terminal 2:
+```bash
+cd frontend
+npm install
+npm run dev
+```
 
 ---
 
-## Configuration
+## 6) API Endpoint Map (`src/api/app.py`)
 
-Environment variables consumed through `.env` (loaded via `python-dotenv`):
+### Sessions
+- `POST /api/sessions`
+- `GET /api/sessions`
+- `GET /api/sessions/{session_id}`
+- `DELETE /api/sessions/{session_id}`
 
-| Variable            | Purpose                                                |
-|---------------------|--------------------------------------------------------|
-| `GOOGLE_API_KEY`    | Gemini API key for planner, note extractor, writer     |
-| `TAVILY_API_KEY`    | Tavily search key (optional but recommended)           |
-| `PROJECT_ID`, `GDR_*` | Additional Discovery Engine settings (legacy Deep Research) |
-| `TOPIC`             | Default topic for `run.py` / `run_adk.py`              |
-| `LANGUAGE`          | Optional default output language (`mn` or `en`); defaults to Mongolian |
+### Files
+- `POST /api/sessions/{session_id}/upload`
+- `GET /api/sessions/{session_id}/files`
+- `POST /api/sessions/{session_id}/files/{file_id}/format`
+- `POST /api/sessions/{session_id}/files/{file_id}/clean`
 
-For ADK CLI/Web, the same `.env` file is auto-loaded by the runner.
+### Research / report
+- `POST /api/sessions/{session_id}/research`
+- `POST /api/sessions/{session_id}/literature-review`
+- `POST /api/sessions/{session_id}/literature-review/approve`
+- `POST /api/sessions/{session_id}/research-with-literature`
+- `POST /api/sessions/{session_id}/report`
 
----
+### Artifacts
+- `GET /api/sessions/{session_id}/artifacts`
+- `GET /api/artifacts/{artifact_id}`
+- `POST /api/artifacts/{artifact_id}/format`
+- `POST /api/artifacts/{artifact_id}/export`
 
-## Key Dependencies
+### Messages / agent
+- `POST /api/sessions/{session_id}/messages`
+- `GET /api/sessions/{session_id}/messages`
+- `POST /api/sessions/{session_id}/agent-chat`
+- `POST /api/sessions/{session_id}/chat` (simple fallback endpoint)
 
-- `google-genai` – access to Gemini Generate Content APIs.
-- `google-adk` – Agent Development Kit (runners, tools, FastAPI server, web UI).
-- `tavily-python` – web search results used in research stage.
-- `readability-lxml`, `beautifulsoup4` – HTML extraction and cleaning.
-- `python-docx` – final report export to Microsoft Word format.
-- `fastapi`, `uvicorn` – optional REST server (`run_adk_web.py`).
-- `pypdf` – lightweight text extraction for PDF sources (improves Step 2 note capture).
-
----
-
-## Development Notes
-
-- All tool functions return `{ "success": bool, "data" | "error": ... }`, enabling the agent to reason about failures.
-- Session state keys (`research_plan`, `research_brief`, `draft_markdown`, `report_path`, etc.) are stored by the agent so follow-up turns can reuse prior work without re-running tools unnecessarily.
-- The ADK agent instructions enforce finance-only scope, thesis-style structure, a Mongolian-first experience (with optional English on request), and numbered citations aligned to the references list.
-- Logging from ADK commands is written to `/tmp/agents_log/agent.latest.log` for troubleshooting.
-
----
-
-## Troubleshooting
-
-- **Module `readability` not found** – ensure `pip install -r requirements.txt` in your active virtual environment.
-- **ADK web app cannot find `research_writer`** – restart `adk web adk_agents` after any changes; the loader caches module imports.
-- **App name mismatch warnings** – resolved by keeping `APP_NAME = "agents"` in ADK runners (`run_adk.py`, `run_adk_web.py`).
+### Health
+- `GET /health`
 
 ---
 
-This architecture keeps the research pipeline reusable: the same core modules power both batch and conversational experiences, while ADK provides session management, tool orchestration, and logging out of the box. Extend by adding new prompts or tools (e.g., spreadsheet generation) and registering them through `src/adk_app/tools.py` and the agent instructions.
+## 7) Data Model (SQLite)
+
+Database file (default): `data/app.db`
+
+Tables:
+- `sessions`
+- `artifacts`
+- `uploaded_files`
+- `messages`
+
+Separate agent session DB:
+- `data/agent_sessions.db` (used by `SessionService`)
+
+---
+
+## 8) Prompts and Language Behavior
+
+Prompt files are cached via `src/adk_app/prompts.py`.
+
+Language behavior:
+- Session language is `mn` or `en`
+- Agent instruction strongly enforces response language consistency
+- `terminology.txt` is injected for Mongolian terminology consistency
+
+---
+
+## 9) Test / Debug Scripts You Already Have
+
+### Literature/UFE-focused
+- `python test_literature_review_ufe.py`
+- `python test_literature_mongolian.py`
+- `python test_ufe_integration.py`
+- `python test_ufe_search.py`
+- `python debug_literature_review.py`
+
+### Other utility tests
+- `python test_context_usage.py` (older token/context test script)
+- `python test_rate_limiting.py` (may be stale vs current retry config naming)
+
+Note:
+- Some tests/scripts are legacy and may reference older config names or stacks.
+
+---
+
+## 10) Known Inconsistencies (Important When Catching Up)
+
+1. **Historical naming drift**
+- Some comments/docs still reference Gemini/ADK migration context.
+- Active runtime code uses OpenAI client/tool-calling.
+
+2. **Config file includes legacy keys**
+- `.env.example` contains old/optional variables not required for every path.
+
+3. **Multiple execution modes**
+- `run_api.py` (main API)
+- `run_adk.py` / `run_adk_web.py` (direct agent)
+- `run.py` (one-shot pipeline)
+- `run_fullstack.py` (serve built frontend + API)
+
+When debugging, always verify which mode you are actually running.
+
+---
+
+## 11) Typical End-to-End Usage
+
+1. Create session (`POST /api/sessions`).
+2. Optionally upload files (`/upload`).
+3. Run literature review (`/literature-review`).
+4. Approve review (`/literature-review/approve`).
+5. Run research with approved review (`/research-with-literature`).
+6. Generate report (`/report`).
+7. Format/export artifacts as needed.
+
+Or use `/agent-chat` and let the tool-calling agent orchestrate steps conversationally.
+
+---
+
+## 12) Quick Troubleshooting
+
+- `OPENAI_API_KEY is not configured`
+  - Set key in `.env`, restart server.
+
+- No UFE papers returned
+  - Check UFE creds, confirm repository availability, run `test_ufe_integration.py`.
+
+- Tavily errors / empty web results
+  - Verify `TAVILY_API_KEY`; try simpler query.
+
+- File processing errors
+  - Confirm supported types: PDF, CSV, XLS, XLSX, TXT.
+
+- Export upload URL missing
+  - Cloud storage not configured; file still exists locally under `data/outputs` or `outputs`.
+
+- Frontend blank while running fullstack
+  - Build frontend first (`cd frontend && npm run build`).
+
+---
+
+## 13) If You Want To Re-learn Code Quickly
+
+Read in this order:
+1. `src/api/app.py` (what the app exposes)
+2. `src/adk_app/tools.py` (what the agent can do)
+3. `src/research/literature_review.py` and `src/research/orchestrator.py` (core logic)
+4. `src/llm/writer_agent.py` (final drafting)
+5. `src/database/models.py` (persistent state)
+6. `frontend/src/routes/sessions/[id]/+page.svelte` (UI behavior)
+
+That sequence gives you the fastest full mental model.
+
+---
+
+## 14) Minimal Local Bootstrap Commands
+
+```bash
+python3 -m venv .venv
+source .venv/bin/activate
+pip install -r requirements.txt
+cp .env.example .env
+# edit .env: set OPENAI_API_KEY (+ optional keys)
+python run_api.py
+```
+
+Then open `http://localhost:8000/docs`.

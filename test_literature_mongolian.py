@@ -6,12 +6,12 @@ import logging
 logging.basicConfig(level=logging.INFO, format='%(levelname)s: %(message)s')
 
 from src.research.literature_review import run_literature_review
-from src.llm.writer_agent import init_gemini_client
+from src.llm.writer_agent import init_openai_client
 from src.config import cfg
 
 # Initialize
 config = cfg()
-gemini = init_gemini_client(config["GOOGLE_API_KEY"])
+client = init_openai_client(config["OPENAI_API_KEY"])
 domain_guard = "Focus on finance and economics research."
 
 # Test with Mongolian topic
@@ -22,7 +22,7 @@ print("=" * 70)
 review = run_literature_review(
     topic=topic,
     domain_guard=domain_guard,
-    gemini=gemini,
+    client=client,
     semantic_scholar_key=config.get("SEMANTIC_SCHOLAR_API_KEY"),
     openalex_email=config.get("OPENALEX_EMAIL"),
     ufe_email=config.get("UFE_REPOSITORY_EMAIL"),

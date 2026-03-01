@@ -336,7 +336,11 @@ class UFERepositoryClient:
 
             # Handle/URL
             handle = item.get("handle")
-            url = f"https://repository.ufe.edu.mn/handle/{handle}" if handle else ""
+
+            # The public UI for UFE's DSpace instance is served under /xmlui.
+            # Direct /handle/{handle} links return 404, so we point results to
+            # the xmlui route to keep links clickable in reports.
+            url = f"https://repository.ufe.edu.mn/xmlui/handle/{handle}" if handle else ""
 
             # Publisher/Venue
             venue = (
