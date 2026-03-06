@@ -10,8 +10,8 @@
 					<h1>UFE Research Writer</h1>
 				</a>
 				<div class="nav-links">
-					<a href="/">Sessions</a>
-					<a href="/new">New Session</a>
+					<a href="/">Projects</a>
+					<a href="/new">New Project</a>
 				</div>
 			</nav>
 		</div>

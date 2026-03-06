@@ -1,33 +1,38 @@
 <script lang="ts">
 	import { onMount } from 'svelte';
 
-	interface Session {
+	interface Project {
 		id: string;
+		name: string;
 		topic: string;
+		research_type: string;
 		language: string;
-		status: string;
-		created_at: string;
+		domain?: string;
+		session_count?: number;
+		latest_session_id?: string;
 		updated_at: string;
-		artifact_count: number;
-		file_count: number;
 	}
 
-	let sessions: Session[] = [];
+	let projects: Project[] = [];
 	let loading = true;
 	let error = '';
 
 	onMount(async () => {
-		await loadSessions();
+		await loadProjects();
 	});
 
-	async function loadSessions() {
+	async function loadProjects() {
 		try {
 			loading = true;
-			const response = await fetch('/api/sessions');
+			error = '';
+			const response = await fetch('/api/projects');
+			if (!response.ok) {
+				throw new Error('Failed to load projects');
+			}
 			const data = await response.json();
-			sessions = data.sessions || [];
+			projects = data.projects || [];
 		} catch (e) {
-			error = 'Failed to load sessions';
+			error = 'Failed to load projects';
 			console.error(e);
 		} finally {
 			loading = false;
@@ -35,66 +40,61 @@
 	}
 
 	function formatDate(dateString: string) {
-		const date = new Date(dateString + (dateString.endsWith('Z') ? '' : 'Z')); // Ensure UTC
+		const date = new Date(dateString + (dateString.endsWith('Z') ? '' : 'Z'));
 		return date.toLocaleString('en-US', {
 			year: 'numeric',
-			month: '2-digit',
+			month: 'short',
 			day: '2-digit',
 			hour: '2-digit',
-			minute: '2-digit',
-			second: '2-digit',
-			hour12: false
+			minute: '2-digit'
 		});
 	}
 </script>
 
 <svelte:head>
-	<title>Sessions - UFE Research Writer</title>
+	<title>Projects - UFE Research Writer</title>
 </svelte:head>
 
-<div class="container">
-	<div class="header">
-		<h1>Research Sessions</h1>
-		<a href="/new" class="btn btn-primary">+ New Session</a>
+<div class="container projects-page">
+	<div class="header-row">
+		<div>
+			<h1>Projects</h1>
+			<p>Organize work into projects with many sessions and a shared system prompt.</p>
+		</div>
+		<a href="/new" class="btn btn-primary">+ New Project</a>
 	</div>
 
 	{#if loading}
-		<div class="loading-state">
-			<div class="loading"></div>
-			<p>Loading sessions...</p>
-		</div>
+		<div class="state-box">Loading projects...</div>
 	{:else if error}
-		<div class="error-state">
+		<div class="state-box error">
 			<p>{error}</p>
-			<button class="btn btn-secondary" on:click={loadSessions}>Retry</button>
+			<button class="btn btn-secondary" on:click={loadProjects}>Retry</button>
 		</div>
-	{:else if sessions.length === 0}
-		<div class="empty-state">
-			<h2>No sessions yet</h2>
-			<p>Create your first research session to get started.</p>
-			<a href="/new" class="btn btn-primary">Create Session</a>
+	{:else if projects.length === 0}
+		<div class="state-box">
+			<h2>No projects yet</h2>
+			<p>Create your first project to start a multi-session workspace.</p>
+			<a href="/new" class="btn btn-primary">Create Project</a>
 		</div>
 	{:else}
-		<div class="sessions-grid">
-			{#each sessions as session}
-				<a href="/sessions/{session.id}" class="session-card">
-					<div class="session-header">
-						<h3>{session.topic || 'Untitled Session'}</h3>
-						<span class="language-badge">{session.language.toUpperCase()}</span>
+		<div class="project-grid">
+			{#each projects as project}
+				<a
+					href={project.latest_session_id ? `/sessions/${project.latest_session_id}` : '/new'}
+					class="project-card"
+				>
+					<div class="project-card-header">
+						<h3>{project.name}</h3>
+						<span class="chip">{project.language.toUpperCase()}</span>
 					</div>
-					<div class="session-meta">
-						<div class="meta-item">
-							<span class="label">Artifacts:</span>
-							<span class="value">{session.artifact_count || 0}</span>
-						</div>
-						<div class="meta-item">
-							<span class="label">Files:</span>
-							<span class="value">{session.file_count || 0}</span>
-						</div>
+					<p class="topic">{project.topic}</p>
+					<div class="meta-line">
+						<span>{project.research_type}</span>
+						<span>{project.domain || 'general'}</span>
+						<span>{project.session_count || 0} sessions</span>
 					</div>
-					<div class="session-footer">
-						<span class="date">Updated: {formatDate(session.updated_at)}</span>
-					</div>
+					<div class="updated-at">Updated {formatDate(project.updated_at)}</div>
 				</a>
 			{/each}
 		</div>
@@ -102,116 +102,97 @@
 </div>
 
 <style>
-	.header {
-		display: flex;
-		justify-content: space-between;
-		align-items: center;
-		margin-bottom: 2rem;
-	}
-
-	.header h1 {
-		font-size: 2rem;
-	}
-
-	.loading-state,
-	.error-state,
-	.empty-state {
-		text-align: center;
-		padding: 4rem 2rem;
-	}
-
-	.loading-state {
+	.projects-page {
 		display: flex;
 		flex-direction: column;
-		align-items: center;
+		gap: 1.25rem;
+	}
+
+	.header-row {
+		display: flex;
+		justify-content: space-between;
+		align-items: flex-start;
 		gap: 1rem;
 	}
 
-	.empty-state h2 {
-		margin-bottom: 0.5rem;
+	.header-row p {
 		color: var(--color-text-secondary);
+		margin-top: 0.25rem;
 	}
 
-	.empty-state p {
-		margin-bottom: 1.5rem;
-		color: var(--color-text-secondary);
+	.state-box {
+		border: 1px solid var(--color-border);
+		border-radius: 12px;
+		padding: 2rem;
+		background: white;
+		text-align: center;
 	}
 
-	.sessions-grid {
+	.state-box.error {
+		border-color: var(--color-error);
+	}
+
+	.project-grid {
 		display: grid;
 		grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
-		gap: 1.5rem;
+		gap: 1rem;
 	}
 
-	.session-card {
-		background: white;
-		border: 1px solid var(--color-border);
-		border-radius: 0.5rem;
-		padding: 1.5rem;
+	.project-card {
 		text-decoration: none;
 		color: inherit;
-		transition: all 0.2s;
+		background: white;
+		border: 1px solid var(--color-border);
+		border-radius: 12px;
+		padding: 1rem;
 		display: flex;
 		flex-direction: column;
-		gap: 1rem;
+		gap: 0.75rem;
+		transition: border-color 0.2s, transform 0.2s, box-shadow 0.2s;
 	}
 
-	.session-card:hover {
-		box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1);
+	.project-card:hover {
 		border-color: var(--color-primary);
-		transform: translateY(-2px);
+		transform: translateY(-1px);
+		box-shadow: 0 8px 16px rgba(15, 23, 42, 0.06);
 	}
 
-	.session-header {
+	.project-card-header {
 		display: flex;
 		justify-content: space-between;
-		align-items: start;
-		gap: 1rem;
+		gap: 0.75rem;
 	}
 
-	.session-header h3 {
-		font-size: 1.125rem;
-		margin: 0;
-		flex: 1;
-		overflow: hidden;
-		text-overflow: ellipsis;
+	.project-card-header h3 {
+		font-size: 1.05rem;
 	}
 
-	.language-badge {
+	.topic {
+		color: var(--color-text-secondary);
+		line-height: 1.5;
+	}
+
+	.chip {
+		padding: 0.2rem 0.45rem;
 		background: var(--color-primary);
 		color: white;
-		padding: 0.25rem 0.5rem;
-		border-radius: 0.25rem;
-		font-size: 0.75rem;
+		border-radius: 999px;
+		font-size: 0.72rem;
 		font-weight: 600;
 	}
 
-	.session-meta {
+	.meta-line {
 		display: flex;
-		gap: 1.5rem;
-	}
-
-	.meta-item {
-		display: flex;
-		gap: 0.5rem;
-		font-size: 0.875rem;
-	}
-
-	.meta-item .label {
+		gap: 0.6rem;
+		flex-wrap: wrap;
+		font-size: 0.82rem;
 		color: var(--color-text-secondary);
 	}
 
-	.meta-item .value {
-		font-weight: 600;
-	}
-
-	.session-footer {
-		padding-top: 0.5rem;
+	.updated-at {
+		font-size: 0.76rem;
+		color: var(--color-text-secondary);
+		padding-top: 0.45rem;
 		border-top: 1px solid var(--color-border);
-	}
-
-	.date {
-		font-size: 0.75rem;
-		color: var(--color-text-secondary);
 	}
 </style>

@@ -1,7 +1,7 @@
 # UFE Research Writer
 
 A research assistant for finance topics that can:
-- run academic literature review (UFE Repository + OpenAlex + Semantic Scholar)
+- run academic literature review (UFE Repository + OpenAlex + Semantic Scholar + national Library)
 - run web research (Tavily + page extraction)
 - draft a structured report with citations
 - export `.docx`/`.pdf`
